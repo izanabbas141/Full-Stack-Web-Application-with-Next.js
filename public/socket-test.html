@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>DeskFlow socket test</title>
+<style>body{font-family:sans-serif;max-width:760px;margin:2rem auto}input{margin:2px}pre{background:#111;color:#0f0;padding:8px;height:320px;overflow:auto}</style></head>
+<body>
+<h3>DeskFlow socket test</h3>
+<input id="tenant" placeholder="tenant slug" value="acme"> <input id="email" placeholder="email" value="agent1@acme.test">
+<input id="pw" type="password" value="Password123!"> <button onclick="go()">Login &amp; connect</button><br>
+<input id="tid" placeholder="ticket id"> <button onclick="openT()">Open ticket</button>
+<button onclick="typing(true)">Typing…</button> <button onclick="typing(false)">Stop typing</button>
+<pre id="log"></pre>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+let token, socket; const open = new Set();
+const log = (...a) => { const l = document.getElementById('log'); l.textContent += a.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(' ') + '\n'; l.scrollTop = l.scrollHeight; };
+async function go() {
+  const r = await fetch('/api/v1/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ tenant: tenant.value, email: email.value, password: pw.value }) });
+  const j = await r.json(); if (!r.ok) return log('login failed', j);
+  token = j.tokens.accessToken;
+  socket = io({ auth: (cb) => cb({ token }) });            // token is re-sent on every reconnect
+  socket.on('connect', () => { log('connected', socket.id);
+    socket.emit('sync', { openTickets: [...open] }, (snap) => log('SYNC snapshot', snap)); }); // rejoin rooms + fresh data
+  socket.on('connect_error', (e) => log('connect_error', e.message));
+  socket.on('disconnect', (why) => log('disconnected', why));
+  ['ticket:created', 'ticket:updated', 'ticket:deleted', 'comment:added', 'ticket:typing', 'presence:update']
+    .forEach((evt) => socket.on(evt, (p) => log(evt, p)));
+}
+function openT() { open.add(tid.value); socket.emit('ticket:open', tid.value, (r) => log('ticket:open', r)); }
+function typing(t) { socket.emit('ticket:typing', { ticketId: tid.value, typing: t }); }
+</script></body></html>

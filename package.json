@@ -1,0 +1,28 @@
+{
+  "name": "deskflow",
+  "version": "1.0.0",
+  "description": "DeskFlow - multi-tenant support-ticket SaaS backend",
+  "main": "src/server.js",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start:api": "node src/server.js",
+    "start:notify": "node src/consumers/notification.js",
+    "start:audit": "node src/consumers/audit.js",
+    "start:all": "concurrently -n api,notify,audit -c blue,green,yellow \"npm:start:api\" \"npm:start:notify\" \"npm:start:audit\"",
+    "seed": "node scripts/seed.js",
+    "replay": "node scripts/replayEvent.js",
+    "test:tenant": "node tenantTest.js"
+  },
+  "dependencies": {
+    "bcryptjs": "2.4.3",
+    "concurrently": "9.1.2",
+    "dotenv": "16.4.7",
+    "express": "5.1.0",
+    "jsonwebtoken": "9.0.2",
+    "kafkajs": "2.2.4",
+    "mongoose": "8.9.5",
+    "redis": "4.7.0",
+    "socket.io": "4.8.1",
+    "zod": "3.24.2"
+  }
+}
